@@ -1,0 +1,38 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    background-color: #08080d;
+    color: #f8fafc;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  }
+}
+
+.glow-card {
+  background: #11121d;
+  border: 1px solid rgba(139, 92, 246, 0.16);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.02), 0 20px 50px -12px rgba(0, 0, 0, 0.65);
+}
+
+.glow-card-hover {
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
+}
+
+.glow-card-hover:hover {
+  border-color: rgba(139, 92, 246, 0.42);
+  box-shadow: 0 0 32px -8px rgba(99, 102, 241, 0.28), 0 24px 50px -12px rgba(0, 0, 0, 0.75);
+}
+
+.gradient-primary {
+  background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 50%, #3b82f6 100%);
+}
+
+.gradient-primary-hover:hover {
+  background: linear-gradient(135deg, #9333ea 0%, #6366f1 50%, #2563eb 100%);
+}
