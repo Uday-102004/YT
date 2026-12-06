@@ -65,6 +65,14 @@ function resolveBinary(
   if (wingetBin) {
     return wingetBin;
   }
+  if (process.platform !== 'win32') {
+    for (const dir of ['/usr/local/bin', '/usr/bin']) {
+      const candidate = path.join(dir, name);
+      if (fs.existsSync(candidate)) {
+        return candidate;
+      }
+    }
+  }
   const bundled = loadBundledBinary(fallbackPkg);
   if (bundled && fs.existsSync(bundled)) {
     return bundled;

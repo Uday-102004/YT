@@ -33,29 +33,47 @@ import {
 } from './types.js';
 
 const app = express();
+app.set('trust proxy', 1);
+
+const allowedOrigins = config.clientOrigin
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
 
 app.use(
   cors({
-    origin: config.clientOrigin,
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        callback(null, false);
+      }
+    },
     credentials: true,
     methods: ['GET', 'POST', 'OPTIONS'],
   })
 );
 app.use(express.json({ limit: '2mb' }));
 
-function setAuthCookie(res: Response, token: string): void {
+function isHttpsRequest(req: Request): boolean {
+  return req.secure || req.headers['x-forwarded-proto'] === 'https';
+}
+
+function setAuthCookie(req: Request, res: Response, token: string): void {
   res.cookie(AUTH_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: 'lax',
+    secure: isHttpsRequest(req),
     path: '/',
     maxAge: 7 * 24 * 60 * 60 * 1000,
   });
 }
 
-function clearAuthCookie(res: Response): void {
+function clearAuthCookie(req: Request, res: Response): void {
   res.clearCookie(AUTH_COOKIE_NAME, {
     httpOnly: true,
     sameSite: 'lax',
+    secure: isHttpsRequest(req),
     path: '/',
   });
 }
@@ -122,7 +140,7 @@ app.post('/api/auth/register', async (req: Request, res: Response) => {
     const email = typeof req.body?.email === 'string' ? req.body.email : '';
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
     const result = await registerUser({ name, email, password });
-    setAuthCookie(res, result.token);
+    setAuthCookie(req, res, result.token);
     res.status(201).json({ user: result.user });
   } catch (err) {
     res.status(400).json({ error: err instanceof Error ? err.message : 'Registration failed.' });
@@ -134,15 +152,15 @@ app.post('/api/auth/login', async (req: Request, res: Response) => {
     const email = typeof req.body?.email === 'string' ? req.body.email : '';
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
     const result = await loginUser({ email, password });
-    setAuthCookie(res, result.token);
+    setAuthCookie(req, res, result.token);
     res.json({ user: result.user });
   } catch (err) {
     res.status(401).json({ error: err instanceof Error ? err.message : 'Invalid credentials.' });
   }
 });
 
-app.post('/api/auth/logout', (_req: Request, res: Response) => {
-  clearAuthCookie(res);
+app.post('/api/auth/logout', (req: Request, res: Response) => {
+  clearAuthCookie(req, res);
   res.json({ ok: true });
 });
 
@@ -164,7 +182,7 @@ app.post('/api/auth/reset-password', async (req: Request, res: Response) => {
     const passcode = typeof req.body?.passcode === 'string' ? req.body.passcode : '';
     const newPassword = typeof req.body?.newPassword === 'string' ? req.body.newPassword : '';
     const result = await resetPasswordWithPasscode({ email, passcode, newPassword });
-    setAuthCookie(res, result.token);
+    setAuthCookie(req, res, result.token);
     res.json({ ok: true, user: result.user });
   } catch (err) {
     res.status(400).json({

@@ -122,6 +122,12 @@ function resolveYtDlpBinary(): string {
     return config.ytdlpPath;
   }
 
+  if (process.platform !== 'win32') {
+    for (const candidate of ['/usr/local/bin/yt-dlp', '/usr/bin/yt-dlp']) {
+      if (existsSync(candidate)) return candidate;
+    }
+  }
+
   try {
     const pkgPath = require.resolve('yt-dlp-exec/package.json');
     const pkgDir = path.dirname(pkgPath);
